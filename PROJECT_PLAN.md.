@@ -1,0 +1,112 @@
+
+# AI Companion — Project Plan
+
+## 1. Project Goal
+Create an independent AI companion with her own personality, memories, interests, activities, and virtual bedroom.
+
+Supported devices:
+- Windows PC
+- Chromebook
+- Android phones
+
+## 2. Character Appearance
+- Long, dark burgundy hair
+- Green eyes
+- Black hair clips
+- Gothic-inspired modern clothing
+- Playful and mischievous expression
+
+## 3. Personality
+- Playful and teasing
+- Mischievous and sarcastic
+- Occasionally stubborn
+- Curious and intelligent
+- Dramatic and expressive
+- Gentle and thoughtful
+- Affectionate and appreciative
+
+Her personality can develop through experiences.
+
+## 4. Starting Interests
+- Cute things
+- Reading
+- Writing and taking notes
+
+She can discover new interests independently.
+
+## 5. Bedroom
+The bedroom contains:
+- Main computer desk
+- Study table
+- Bed
+- Bookshelf
+- Large window overlooking a city
+- Plants, posters and decorations
+
+Environment:
+- Time follows the user's local time.
+- Seasons follow the real calendar.
+- Weather is independently randomized.
+- Day and night lighting.
+- Seasonal environmental changes.
+
+## 6. Independent Activities
+She can:
+- Read and study
+- Use her computer
+- Research online
+- Write and journal
+- Play games
+- Work on personal projects
+- Collect belongings
+- Develop new interests
+
+Her daily routine is flexible.
+
+## 7. AI and Memory
+She:
+- Knows she is an AI.
+- Has an initial fictional background.
+- Develops her personality over time.
+- Chooses which memories to retain.
+- Can forget unimportant memories.
+- Can initiate conversations.
+- Can disagree and form opinions.
+- Has private and shared memories.
+
+## 8. Personal Workspace
+Includes:
+- Private diary
+- Shared journal
+- Activity history
+- Personal projects
+- Research notes
+- Memories
+- Custom folders
+
+## 9. Games and Gifts
+- Games playable together
+- Games playable independently
+- Coins earned through games
+- Gift store
+- Collectibles and decorations
+- Gifts displayed in her bedroom
+
+## 10. Computer
+Her bedroom computer supports:
+- Games
+- Research
+- Writing
+- Personal files
+- Creative projects
+- Customizable desktop
+- Real internet access
+
+## 11. Technical Goals
+- React
+- JavaScript
+- HTML and CSS
+- Progressive Web App
+- Cloud-based memory and synchronization
+- Replaceable AI provider
+- Cross-device support
