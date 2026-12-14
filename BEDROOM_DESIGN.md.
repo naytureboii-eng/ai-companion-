@@ -1,0 +1,111 @@
+
+# AI Companion — Bedroom Design
+
+## 1. Overall Visual Style
+- Anime-style illustrated bedroom.
+- Cozy, comfortable atmosphere.
+- Purple and pink ambient lighting.
+- Fixed background illustration.
+- Completely stationary camera.
+- Consistent furniture placement.
+
+## 2. Room Layout
+
+The room uses a wide horizontal composition.
+
+### Left Side
+- Main computer desk.
+- Computer monitor and keyboard.
+- Gaming equipment.
+- Chair.
+- Decorations and personal belongings.
+
+### Center
+- Large window overlooking a city.
+- Curtains.
+- City buildings and distant lights.
+- Small study table with books and stationery.
+
+### Right Side
+- Large, comfortable bed.
+- Pillows and blankets.
+- Bedside table.
+- Bookshelves.
+- Plants and decorations.
+
+## 3. Character Placement
+
+The bedroom background and character sprites are separate.
+
+She can appear:
+- Sitting at her computer.
+- Studying at the small table.
+- Reading.
+- Sleeping at her desk.
+- Sleeping in her bed.
+- Using her computer.
+
+Character sprites must align naturally with the furniture.
+
+## 4. Camera
+- Completely stationary.
+- No camera panning.
+- No camera rotation.
+- No automatic zooming.
+- Consistent composition across devices.
+
+## 5. Lighting
+
+### Daytime
+- Natural sunlight through the window.
+- Soft sunlight rays.
+- Brighter room atmosphere.
+
+### Nighttime
+- Moonlight through the window.
+- City lights visible outside.
+- Purple and pink room lighting.
+- Computer screens provide subtle light.
+
+## 6. Outside Environment
+- Real-world synchronized time.
+- Day and night cycle.
+- Real calendar seasons.
+- Randomized weather.
+- Rain, clouds, clear skies and other weather conditions.
+- Changing city atmosphere.
+
+## 7. Character Animation
+- Blinking.
+- Breathing.
+- Subtle hair movement.
+- Expression changes.
+- Reading and writing animations.
+- Smooth transitions between activities.
+
+## 8. Interaction
+
+Interactive locations:
+- Main computer desk.
+- Study table.
+- Bed.
+- Bookshelf.
+- Window.
+- Door (future feature).
+
+Clicking a location opens its main interaction, with additional contextual options available.
+
+## 9. Dialogue
+
+- Dialogue appears only during conversations.
+- Character moves to the foreground when interacting.
+- Dialogue box appears at the bottom.
+- Character expressions change with dialogue.
+- Dialogue follows a visual-novel presentation style.
+
+## 10. Technical Requirements
+- Responsive layout for PC and phones.
+- Fixed background composition.
+- Separate character sprite layer.
+- Separate lighting and weather effects.
+- Smooth character transitions.
