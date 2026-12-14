@@ -1,22 +1,65 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI Companion</title>
-  <style>
-    html, body { margin: 0; height: 100%; background: #14061f; }
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    @media (orientation: portrait) {
-      img { object-fit: contain; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>AI Companion</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14061f; font-family: sans-serif; color: white; }
+  #room { width: 100%; height: 100%; object-fit: cover; }
+  @media (orientation: portrait) { #room { object-fit: contain; } }
+  button, input { font: inherit; border-radius: 10px; border: 1px solid #c77dff; padding: 10px; }
+  button { background: #5a189a; color: white; }
+  #talk { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); }
+  #box { position: fixed; left: 8px; right: 8px; bottom: 8px; background: rgba(36,0,70,0.93); border: 2px solid #c77dff; border-radius: 14px; padding: 12px; }
+  #box[hidden] { display: none; }
+  #name { font-weight: bold; color: #ff9ee5; }
+  #text { min-height: 48px; margin: 8px 0; }
+  #row { display: flex; gap: 6px; }
+  #input { flex: 1; min-width: 0; }
+</style>
 </head>
 <body>
-  <img src="file_00000000668081f589f1865a1121c619.png" alt="Her bedroom">
+  <img id="room" src="file_00000000668081f589f1865a1121c619.png" alt="Her bedroom">
+  <button id="talk">Talk to her</button>
+
+  <div id="box" hidden>
+    <div id="name">???</div>
+    <div id="text"></div>
+    <div id="row">
+      <input id="input" placeholder="Say something...">
+      <button id="send">Send</button>
+      <button id="close">X</button>
+    </div>
+  </div>
+
+<script>
+  const get = id => document.getElementById(id);
+
+  function say(line) { get("text").textContent = line; }
+
+  function reply() {
+    const msg = get("input").value.toLowerCase().trim();
+    if (!msg) return;
+    if (/\b(hi|hello|hey)\b/.test(msg)) say("Oh. Hi. ...I wasn't waiting for someone to talk to or anything.");
+    else if (msg.includes("cute")) say("*looks away* W-where did that come from?!");
+    else if (msg.includes("friend")) say("A friend? *narrows eyes* You'd better tell me all about them.");
+    else if (msg.includes("bye")) say("Already? Fine. ...Come back and tell me something interesting.");
+    else say("Hmm. I don't understand that yet. I'm still figuring out what I am.");
+    get("input").value = "";
+  }
+
+  get("talk").onclick = () => {
+    get("box").hidden = false;
+    get("talk").hidden = true;
+    say("...Huh? Where am I? And who are you supposed to be?");
+  };
+  get("close").onclick = () => {
+    get("box").hidden = true;
+    get("talk").hidden = false;
+  };
+  get("send").onclick = reply;
+  get("input").onkeydown = e => { if (e.key === "Enter") reply(); };
+</script>
 </body>
 </html>
