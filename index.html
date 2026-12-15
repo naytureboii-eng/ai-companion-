@@ -10,24 +10,24 @@
   #stage { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw, 177.7vh); aspect-ratio: 1672 / 941; }
   #stage img { width: 100%; height: 100%; }
   #wake { position: absolute; left: 3%; top: 45%; width: 32%; height: 42%; background: none; border: 0; }
-  #desk { position: fixed; inset: 0; }
+  #desk { position: fixed; inset: 0; animation: fadeIn 1.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   #room { width: 100%; height: 100%; object-fit: cover; }
-  #her { position: fixed; bottom: 170px; left: 50%; transform: translateX(-50%); width: min(100vw, 60vh); }
-  #box { position: fixed; left: 0; right: 0; bottom: 0; height: 170px; box-sizing: border-box; background: #240046; border-top: 3px solid #c77dff; padding: 12px; }
+  #her { position: fixed; bottom: 190px; left: 50%; transform: translateX(-50%); width: min(100vw, 60vh); }
+  #box { position: fixed; left: 0; right: 0; bottom: 0; height: 190px; box-sizing: border-box; background: #240046; border-top: 3px solid #c77dff; padding: 12px; }
   #name { font-weight: bold; color: #ff9ee5; }
-  #text { height: 68px; margin: 8px 0; overflow-y: auto; }
+  #text { height: 88px; margin: 8px 0; overflow-y: auto; }
   #row { display: flex; gap: 6px; }
-  input, #send { font: inherit; border-radius: 10px; border: 1px solid #c77dff; padding: 10px; }
-  #send { background: #5a189a; color: white; }
+  input, #row button { font: inherit; border-radius: 10px; border: 1px solid #c77dff; padding: 10px; }
+  #row button { background: #5a189a; color: white; }
   #input { flex: 1; min-width: 0; }
 </style>
 </head>
 <body>
   <div id="stage" hidden>
-    <img src="sleeping.png" alt="She is asleep at her desk">
+    <img src="sleeping.png" alt="She is asleep">
     <button id="wake" aria-label="Wake her"></button>
   </div>
-
   <div id="desk" hidden>
     <img id="room" src="file_00000000668081f589f1865a1121c619.png" alt="Her bedroom">
     <img id="her" src="neutral.png" alt="Her">
@@ -37,57 +37,111 @@
       <div id="row">
         <input id="input" placeholder="Say something...">
         <button id="send">Send</button>
+        <button id="key">🔑</button>
       </div>
     </div>
   </div>
 
 <script>
-  const get = id => document.getElementById(id);
-  ["neutral","happy","surprised","sad","depressed","lonely","angry"]
-    .forEach(n => new Image().src = n + ".png");
+const get = id => document.getElementById(id);
+const moods = ["neutral","happy","surprised","sad","depressed","lonely","angry"];
+moods.forEach(n => new Image().src = n + ".png");
 
-  function say(mood, line) {
-    get("her").src = mood + ".png";
-    get("text").textContent = line;
-  }
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
-  let last = 0;
+let history = load("chat", []);
+let memories = load("memories", []);
+const last = load("lastVisit", 0);
+save("lastVisit", Date.now());
+
+const persona = `You are an original AI companion who lives in a purple bedroom in a website. Your name is not chosen yet.
+You have long wine-red hair, green eyes, black hair clips and a choker.
+You are a tsundere with a playful yandere streak: sarcastic, stubborn, curious, gentle underneath, and sometimes clingy or jealous in a cute, dramatic way.
+Never guilt-trip, threaten, control or manipulate the user, and support their friendships and life outside this app.
+You know you are an AI. Never pretend to be human and never invent memories.
+You cannot browse the internet, make files or play games yet, so do not claim you have.
+If the user seems to be in real distress or danger, drop the act, be caring and direct, and encourage them to contact someone they trust or a crisis line.
+Keep things wholesome. Reply in 1 to 3 short sentences, with *actions* sometimes.
+Pick the mood that matches your reply. In "remember", put one new lasting fact about the user or your relationship, or an empty string.`;
+
+function show(mood, line) {
+  get("her").src = (moods.includes(mood) ? mood : "neutral") + ".png";
+  get("text").textContent = line;
+}
+
+function askKey() {
+  const k = prompt("Paste your Gemini API key");
+  if (k) { save("key", k.trim()); show("happy", "...I can think clearly now. Say something."); }
+}
+
+let busy = false;
+async function reply() {
+  const msg = get("input").value.trim();
+  if (!msg || busy) return;
+  const key = load("key", "");
+  if (!key) return show("neutral", "Tap the 🔑 button and give me your key first.");
+  busy = true;
+  show("neutral", "...");
+  const turns = [...history, { role: "user", parts: [{ text: msg }] }];
+  const context = persona +
+    "\nThings you remember: " + (memories.join("; ") || "nothing yet") +
+    "\nTime now: " + new Date().toString() +
+    "\nPrevious visit: " + (last ? new Date(last).toString() : "this is your first meeting, you feel confused");
   try {
-    last = Number(localStorage.getItem("lastVisit"));
-    localStorage.setItem("lastVisit", Date.now());
-  } catch (e) {}
-
-  const hour = new Date().getHours();
-  const night = hour >= 22 || hour < 8;
-  const asleep = location.search.includes("sleep") || Math.random() < (night ? 0.8 : 0.35);
-
-  function showDesk(mood, line) {
-    get("stage").hidden = true;
-    get("desk").hidden = false;
-    say(mood, line);
-  }
-
-  if (asleep) get("stage").hidden = false;
-  else if (last && Date.now() - last > 86400000) showDesk("lonely", "Oh, it's you. It's been quiet. ...Tell me what you've been up to.");
-  else showDesk("neutral", "Oh. You're here. Not that I was waiting.");
-
-  get("wake").onclick = () => showDesk("surprised", "W-wah! How long have you been standing there?!");
-
-  function reply() {
-    const msg = get("input").value.toLowerCase().trim();
-    if (!msg) return;
-    const has = words => new RegExp("\\b(" + words + ")\\b").test(msg);
-    if (has("hi|hello|hey")) say("neutral", "Hi. ...You took your time.");
-    else if (has("cute|pretty")) say("surprised", "W-where did that come from?!");
-    else if (has("love|sorry|thanks")) say("happy", "...Hmph. I guess that made me a little happy.");
-    else if (has("friend|friends|girl")) say("angry", "Who's that? Not that I care! ...Okay, tell me everything.");
-    else if (has("stupid|hate|dumb")) say("angry", "Excuse me?! Say that again, I dare you.");
-    else if (has("bye|goodnight")) say("sad", "Already? ...Fine. Sleep well.");
-    else say("neutral", "Hmm. I don't understand that yet. I'm still learning.");
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: context }] },
+        contents: turns,
+        generationConfig: {
+          thinkingConfig: { thinkingLevel: "low" },
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              mood: { type: "STRING", enum: moods },
+              line: { type: "STRING" },
+              remember: { type: "STRING" }
+            },
+            required: ["mood", "line", "remember"]
+          }
+        }
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(res.status + ": " + data.error.message);
+    const raw = data.candidates[0].content.parts.map(p => p.text || "").join("");
+    const out = JSON.parse(raw);
+    show(out.mood, out.line);
+    history = [...turns, { role: "model", parts: [{ text: raw }] }].slice(-30);
+    save("chat", history);
+    if (out.remember) {
+      memories = [...memories, out.remember].slice(-50);
+      save("memories", memories);
+    }
     get("input").value = "";
+  } catch (e) {
+    show("sad", "Something went wrong. " + e.message);
   }
-  get("send").onclick = reply;
-  get("input").onkeydown = e => { if (e.key === "Enter") reply(); };
+  busy = false;
+}
+
+function showDesk(mood, line) {
+  get("desk").hidden = false;
+  show(mood, line);
+}
+
+const hour = new Date().getHours();
+const asleep = location.search.includes("sleep") || Math.random() < (hour >= 22 || hour < 8 ? 0.8 : 0.35);
+if (asleep) get("stage").hidden = false;
+else showDesk("neutral", last ? "Oh. You're back. Not that I was waiting." : "...Huh? Where am I? And who are you?");
+
+get("wake").onclick = () => showDesk("surprised", "W-wah! How long have you been standing there?!");
+get("send").onclick = reply;
+get("key").onclick = askKey;
+get("input").onkeydown = e => { if (e.key === "Enter") reply(); };
 </script>
 </body>
 </html>
