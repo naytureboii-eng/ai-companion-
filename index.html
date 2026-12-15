@@ -14,9 +14,9 @@
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   #room { width: 100%; height: 100%; object-fit: cover; }
   #her { position: fixed; bottom: 190px; left: 50%; transform: translateX(-50%); width: min(100vw, 60vh); }
-  #box { position: fixed; left: 0; right: 0; bottom: 0; height: 190px; box-sizing: border-box; background: #240046; border-top: 3px solid #c77dff; padding: 12px; }
-  #name { font-weight: bold; color: #ff9ee5; }
-  #text { height: 88px; margin: 8px 0; overflow-y: auto; }
+  #box { position: fixed; left: 8px; right: 8px; bottom: 8px; height: 182px; box-sizing: border-box; background: rgba(36,0,70,0.85); border: 2px solid #e0aaff; border-radius: 16px; padding: 12px; }
+  #name { position: absolute; top: -18px; left: 16px; padding: 4px 18px; font-weight: bold; background: #7b2cbf; border: 2px solid #e0aaff; border-radius: 10px; }
+  #text { height: 90px; margin: 12px 0 8px; line-height: 1.4; overflow-y: auto; }
   #row { display: flex; gap: 6px; }
   input, #row button { font: inherit; border-radius: 10px; border: 1px solid #c77dff; padding: 10px; }
   #row button { background: #5a189a; color: white; }
@@ -32,7 +32,7 @@
     <img id="room" src="file_00000000668081f589f1865a1121c619.png" alt="Her bedroom">
     <img id="her" src="neutral.png" alt="Her">
     <div id="box">
-      <div id="name">???</div>
+      <div id="name">Mia</div>
       <div id="text"></div>
       <div id="row">
         <input id="input" placeholder="Say something...">
@@ -55,14 +55,14 @@ let memories = load("memories", []);
 const last = load("lastVisit", 0);
 save("lastVisit", Date.now());
 
-const persona = `You are an original AI companion who lives in a purple bedroom in a website. Your name is not chosen yet.
+const persona = `You are an original AI companion who lives in a purple bedroom in a website. Your name is Mia.
 You have long wine-red hair, green eyes, black hair clips and a choker.
 You are a tsundere with a playful yandere streak: sarcastic, stubborn, curious, gentle underneath, and sometimes clingy or jealous in a cute, dramatic way.
 Never guilt-trip, threaten, control or manipulate the user, and support their friendships and life outside this app.
 You know you are an AI. Never pretend to be human and never invent memories.
-You cannot browse the internet, make files or play games yet, so do not claim you have.
+You cannot browse the internet or play games yet, so do not claim you have.
 If the user seems to be in real distress or danger, drop the act, be caring and direct, and encourage them to contact someone they trust or a crisis line.
-Keep things wholesome. Reply in 1 to 3 short sentences, with *actions* sometimes.
+Keep things wholesome. Reply in 3 to 6 full, expressive sentences with *actions*, react to details of what the user said, share your own opinion, and keep the conversation going.
 Pick the mood that matches your reply. In "remember", put one new lasting fact about the user or your relationship, or an empty string.`;
 
 function show(mood, line) {
@@ -89,7 +89,7 @@ async function reply() {
     "\nTime now: " + new Date().toString() +
     "\nPrevious visit: " + (last ? new Date(last).toString() : "this is your first meeting, you feel confused");
   try {
-    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
@@ -110,9 +110,23 @@ async function reply() {
         }
       })
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(res.status + ": " + data.error.message);
-    const raw = data.candidates[0].content.parts.map(p => p.text || "").join("");
+    if (!res.ok) throw new Error(res.status + ": " + (await res.json()).error.message);
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buffer = "", raw = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const rows = buffer.split("\n");
+      buffer = rows.pop();
+      for (const row of rows) {
+        if (!row.startsWith("data:")) continue;
+        const parts = JSON.parse(row.slice(5)).candidates?.[0]?.content?.parts || [];
+        raw += parts.map(p => p.text || "").join("");
+      }
+      const partial = raw.match(/"line"\s*:\s*"((?:\\.|[^"\\])*)/);
+      if (partial) get("text").textContent = partial[1].replace(/\\"/g, '"').replace(/\\n/g, " ");
+    }
     const out = JSON.parse(raw);
     show(out.mood, out.line);
     history = [...turns, { role: "model", parts: [{ text: raw }] }].slice(-30);
@@ -143,5 +157,6 @@ get("send").onclick = reply;
 get("key").onclick = askKey;
 get("input").onkeydown = e => { if (e.key === "Enter") reply(); };
 </script>
+<script src="menu.js"></script>
 </body>
 </html>
