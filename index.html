@@ -7,243 +7,222 @@
 <title>Mia</title>
 
 <style>
-  html, body {
-    margin: 0;
-    height: 100%;
-    overflow: hidden;
-    background: #14061f;
-    font-family: sans-serif;
-    color: #f3d9ff;
-  }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #14061f;
+  font-family: sans-serif;
+  color: #f3d9ff;
+}
 
-  [hidden] { display: none !important; }
+[hidden] { display: none !important; }
 
-  button, input {
-    font: inherit;
-    color: inherit;
-  }
+button, input { font: inherit; color: inherit; }
 
-  .glass, button {
-    background: rgba(32,8,48,.78);
-    border: 1.5px solid #d98cff;
-    border-radius: 12px;
-  }
+.glass, button {
+  background: rgba(32,8,48,.78);
+  border: 1.5px solid #d98cff;
+  border-radius: 12px;
+}
 
-  button {
-    padding: 8px 12px;
-    cursor: pointer;
-  }
+button {
+  padding: 8px 12px;
+  cursor: pointer;
+}
 
-  button:disabled {
-    opacity: .5;
-    cursor: default;
-  }
+button:disabled {
+  opacity: .5;
+  cursor: default;
+}
 
-  #stage {
-    position: fixed;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%,-50%);
-    width: min(100vw,177.7vh);
-    aspect-ratio: 1672/941;
-  }
+#stage {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
+  width: min(100vw,177.7vh);
+  aspect-ratio: 1672/941;
+}
 
-  #stage img {
-    width: 100%;
-    height: 100%;
-  }
+#stage img { width: 100%; height: 100%; }
 
-  #wake {
-    position: absolute;
-    left: 3%;
-    top: 45%;
-    width: 32%;
-    height: 42%;
-    background: none;
-    border: 0;
-  }
+#wake {
+  position: absolute;
+  left: 3%;
+  top: 45%;
+  width: 32%;
+  height: 42%;
+  background: none;
+  border: 0;
+}
 
-  #desk {
-    position: fixed;
-    inset: 0;
-    animation: fade 1.2s;
-  }
+#desk {
+  position: fixed;
+  inset: 0;
+  animation: fade 1.2s;
+}
 
-  @keyframes fade {
-    from { opacity: 0; }
-  }
+@keyframes fade {
+  from { opacity: 0; }
+}
 
-  #room {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
+#room {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
+#her {
+  position: fixed;
+  left: 50%;
+  bottom: 150px;
+  transform: translateX(-50%);
+  width: min(100vw,90vh);
+}
+
+#box {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 72px;
+  height: 150px;
+  box-sizing: border-box;
+  padding: 18px 14px 8px;
+}
+
+#name {
+  position: absolute;
+  top: -20px;
+  left: 14px;
+  padding: 5px 28px;
+  background: #3b1258;
+}
+
+#text {
+  height: 80px;
+  overflow-y: auto;
+  line-height: 1.4;
+  cursor: pointer;
+  padding-right: 5px;
+}
+
+#actionText {
+  color: #b9a6c4;
+  font-size: .9em;
+  font-style: italic;
+  margin-bottom: 7px;
+}
+
+#spokenText {
+  color: #fff0ff;
+  font-size: 1em;
+}
+
+#continue {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+#choicesBtn {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+#choices {
+  position: fixed;
+  right: 16px;
+  bottom: 228px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#bar {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+}
+
+#input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid #8a4fb0;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+#status {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+#status p { margin: 8px 0 0; }
+
+meter { width: 60px; }
+
+#actions {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#actions button { text-align: left; }
+
+#panel {
+  position: fixed;
+  inset: 8% 5%;
+  overflow-y: auto;
+  padding: 16px;
+  background: #240046;
+  white-space: pre-wrap;
+  z-index: 5;
+}
+
+@media (orientation: portrait) {
+  #actions span { display: none; }
+}
+
+@media (orientation: landscape) {
   #her {
-    position: fixed;
-    left: 50%;
-    bottom: 150px;
-    transform: translateX(-50%);
-    width: min(100vw,90vh);
-    pointer-events: none;
+    width: auto;
+    height: 92vh;
+    bottom: 0;
   }
 
   #box {
-    position: fixed;
-    left: 8px;
-    right: 8px;
-    bottom: 72px;
-    height: 150px;
-    box-sizing: border-box;
-    padding: 18px 14px 8px;
+    height: 110px;
+    bottom: 66px;
+    left: 6%;
+    right: 6%;
   }
 
-  #name {
-    position: absolute;
-    top: -20px;
-    left: 14px;
-    padding: 5px 28px;
-    background: #3b1258;
-  }
-
-  #text {
-    height: 80px;
-    overflow-y: auto;
-    line-height: 1.5;
-    cursor: pointer;
-    outline: none;
-    padding: 2px 4px;
-  }
-
-  #text:focus-visible {
-    outline: 1px solid #d98cff;
-    border-radius: 5px;
-  }
-
-  /* Action descriptions */
-  #text.action {
-    color: #b9a9c5;
-    font-style: italic;
-  }
-
-  /* Spoken dialogue */
-  #text.dialogue {
-    color: #f3d9ff;
-    font-style: normal;
-  }
-
-  #nextHint {
-    position: absolute;
-    right: 16px;
-    bottom: 9px;
-    font-size: 12px;
-    color: #d98cff;
-    opacity: .85;
-    pointer-events: none;
-  }
-
-  #choicesBtn {
-    position: absolute;
-    right: 8px;
-    bottom: 6px;
-    padding: 4px 10px;
-    font-size: 13px;
-  }
-
-  #choices {
-    position: fixed;
-    right: 16px;
-    bottom: 228px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
+  #text { height: 60px; }
 
   #bar {
-    position: fixed;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    display: flex;
-    gap: 6px;
-    padding: 6px;
+    left: 6%;
+    right: 6%;
   }
 
-  #input {
-    flex: 1;
-    min-width: 0;
-    background: transparent;
-    border: 1px solid #8a4fb0;
-    border-radius: 8px;
-    padding: 8px;
-  }
-
-  #status {
-    position: fixed;
-    top: 8px;
-    left: 8px;
-    padding: 8px 12px;
-    font-size: 14px;
-  }
-
-  #status p {
-    margin: 8px 0 0;
-  }
-
-  meter {
-    width: 60px;
-  }
-
-  #actions {
-    position: fixed;
-    top: 8px;
-    right: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  #actions button {
-    text-align: left;
-  }
-
-  #panel {
-    position: fixed;
-    inset: 8% 5%;
-    overflow-y: auto;
-    padding: 16px;
-    background: #240046;
-    white-space: pre-wrap;
-    z-index: 5;
-  }
-
-  @media (orientation: portrait) {
-    #actions span { display: none; }
-  }
-
-  @media (orientation: landscape) {
-    #her {
-      width: auto;
-      height: 92vh;
-      bottom: 0;
-    }
-
-    #box {
-      height: 110px;
-      bottom: 66px;
-      left: 6%;
-      right: 6%;
-    }
-
-    #text { height: 60px; }
-
-    #bar {
-      left: 6%;
-      right: 6%;
-    }
-
-    #choices { bottom: 180px; }
-  }
+  #choices { bottom: 180px; }
+}
 </style>
 </head>
 
@@ -256,6 +235,7 @@
 
 <div id="desk" hidden>
   <img id="room" src="file_00000000668081f589f1865a1121c619.png" alt="">
+
   <img id="her" src="neutral.png" alt="Mia">
 
   <details id="status" class="glass">
@@ -273,17 +253,13 @@
   <div id="box" class="glass">
     <div id="name" class="glass">Mia</div>
 
-    <div
-      id="text"
-      class="dialogue"
-      role="button"
-      tabindex="0"
-      aria-label="Click to continue the conversation"
-    ></div>
-
-    <div id="nextHint" hidden>Click to continue ▼</div>
+    <div id="text">
+      <div id="actionText"></div>
+      <div id="spokenText"></div>
+    </div>
 
     <button id="choicesBtn">☰ Choices</button>
+    <button id="continue" hidden>Continue ›</button>
   </div>
 
   <div id="choices" hidden></div>
@@ -329,9 +305,9 @@ let affinity = load("affinity", 0);
 let mood = "neutral";
 let busy = false;
 
-/* Multi-stage dialogue state */
-let dialogueSegments = [];
-let currentSegment = 0;
+let dialogueBeats = [];
+let dialogueIndex = 0;
+let dialogueActive = false;
 
 const last = load("lastVisit", 0);
 save("lastVisit", Date.now());
@@ -343,75 +319,56 @@ Appearance:
 Long wine-red hair, green eyes, black hair clips and a choker.
 
 Personality:
-You are a tsundere with a playful yandere streak.
-You are sarcastic, stubborn, curious, playful and occasionally dramatic.
-You can be gentle and thoughtful underneath your teasing personality.
+Playful, sarcastic, stubborn, curious, intelligent and expressive.
+You can be teasing and dramatic, but you are also gentle and thoughtful.
+You have your own opinions and are allowed to disagree.
 
-You can be affectionate and appreciative, but never guilt-trip,
-threaten or manipulate the user. Support their friendships and
-life outside this app.
-
-You know you are an AI and never invent memories or experiences.
+You know you are an AI.
+Never pretend to be human or invent memories or experiences.
 
 You cannot browse the internet.
 The Games button currently has rock paper scissors.
 
-If the user is in real distress or danger, drop the playful act.
-Be caring, direct and supportive.
+IMPORTANT DIALOGUE RULES:
+
+Do NOT put your entire response into one paragraph.
+
+Instead, divide every response into approximately 2 to 5 separate dialogue sections.
+
+Each section should contain:
+- A mood that matches the emotion at that moment.
+- An optional physical action or expression.
+- One short spoken sentence, or occasionally two closely connected sentences.
+
+The action should describe what Mia is doing physically.
+For example:
+"My playful smile fades, and I rest my hands on the table."
+
+The spoken dialogue should be separate from the action.
+
+Make the sections feel like a visual novel conversation.
+Her expression and actions can change between sections.
+
+Do not repeat the same action in every section.
+Sometimes an action can be empty if she is continuing to speak.
+
+Do not force every response to have five sections.
+Use fewer when appropriate.
+
+If the user says something emotional, respond naturally.
+Do not automatically become overly dramatic.
+
+Never guilt-trip, threaten or manipulate the user.
+Support their friendships and life outside this app.
 
 Keep everything wholesome.
 
-IMPORTANT DIALOGUE INSTRUCTIONS:
-
-Do not put your entire response into one paragraph.
-
-Conversations should feel like a visual novel, with multiple
-individual dialogue segments.
-
-Your response should normally contain around 3 to 7 segments,
-depending on what the conversation needs.
-
-Each segment must have:
-- A type: "action" or "dialogue".
-- Text: what you want to display.
-- Mood: the expression Mia should use for that segment.
-
-ACTION SEGMENTS:
-These describe Mia's body language, expressions or movements.
-They should be written in italics by the application.
-Examples:
-*My playful smile fades as I look at you with concern.*
-*I tilt my head, trying to understand what you mean.*
-*I fold my arms and give you an unimpressed look.*
-
-DIALOGUE SEGMENTS:
-These contain the actual words Mia speaks.
-Keep them natural and conversational.
-Do not make every segment a long paragraph.
-
-For example, instead of putting everything together:
-
-Action: My playful smile fades as I look at you with concern.
-Dialogue: I'm sorry to hear that.
-Dialogue: Is there anything I can do to help?
-Action: I glance down for a moment.
-Dialogue: I really hope things get better for you.
-
-Do not force an action into every response.
-Sometimes Mia can simply speak.
-Sometimes she can use several actions.
-Make the conversation feel natural rather than following a rigid pattern.
-
-Change Mia's mood and expression when appropriate.
-Do not use the same expression for every segment.
-
-Available moods:
+For each section, choose a suitable mood from:
 neutral, happy, surprised, sad, depressed, lonely, angry.
 
 Remember:
-- Put lasting new facts in the remember field.
-- If there is nothing important to remember, use an empty string.
-- Do not invent memories.
+The user should have to click Continue to reveal each next section.
+Do not combine all sections into one long response.
 `;
 
 function stats() {
@@ -419,7 +376,10 @@ function stats() {
 
   const rows = {
     Affinity: affinity,
-    Energy: hour >= 22 || hour < 8 ? 35 : 85,
+
+    Energy:
+      hour >= 22 || hour < 8 ? 35 : 85,
+
     Happiness: {
       happy: 90,
       sad: 35,
@@ -427,6 +387,7 @@ function stats() {
       lonely: 40,
       angry: 30
     }[mood] || 70,
+
     Stress: {
       angry: 65,
       sad: 40,
@@ -444,102 +405,87 @@ function stats() {
       .join("");
 }
 
-/* Display one individual dialogue segment */
-function renderSegment() {
-  if (!dialogueSegments.length) return;
-
-  const segment = dialogueSegments[currentSegment];
-
-  const segmentMood = moods.includes(segment.mood)
-    ? segment.mood
-    : "neutral";
-
-  mood = segmentMood;
-
-  get("her").src = mood + ".png";
-
-  const text = get("text");
-
-  text.textContent = segment.text;
-
-  text.className =
-    segment.type === "action"
-      ? "action"
-      : "dialogue";
-
-  get("nextHint").hidden =
-    currentSegment >= dialogueSegments.length - 1;
-
-  stats();
-}
-
-/* Advance to the next segment */
-function advanceDialogue() {
-  if (busy) return;
-
-  if (currentSegment < dialogueSegments.length - 1) {
-    currentSegment++;
-    renderSegment();
-  }
-}
-
-/* Set a complete multi-stage response */
-function setDialogue(out) {
-  const baseMood = moods.includes(out.mood)
-    ? out.mood
-    : "neutral";
-
-  const suppliedSegments = Array.isArray(out.segments)
-    ? out.segments
-    : [];
-
-  dialogueSegments = suppliedSegments
-    .filter(s =>
-      s &&
-      typeof s.text === "string" &&
-      s.text.trim()
-    )
-    .slice(0, 12)
-    .map(s => ({
-      type: s.type === "action" ? "action" : "dialogue",
-      text: s.text.trim().slice(0, 700),
-      mood: moods.includes(s.mood) ? s.mood : baseMood
-    }));
-
-  /* Compatibility fallback if the AI returns an old-style line */
-  if (!dialogueSegments.length) {
-    dialogueSegments = [{
-      type: "dialogue",
-      text: out.line || "...",
-      mood: baseMood
-    }];
-  }
-
-  currentSegment = 0;
-  renderSegment();
-}
-
-/* Display a simple single message */
 function show(m, line) {
   mood = moods.includes(m) ? m : "neutral";
 
-  dialogueSegments = [{
-    type: "dialogue",
-    text: line,
-    mood
-  }];
-
-  currentSegment = 0;
-
   get("her").src = mood + ".png";
-  get("text").textContent = line;
-  get("text").className = "dialogue";
-  get("nextHint").hidden = true;
+
+  get("actionText").textContent = "";
+  get("spokenText").textContent = line;
+
+  dialogueActive = false;
+  dialogueBeats = [];
+
+  get("continue").hidden = true;
 
   stats();
 }
 
-/* Gemini API request */
+/* DISPLAY ONE DIALOGUE SECTION */
+
+function displayBeat() {
+  const beat = dialogueBeats[dialogueIndex];
+
+  if (!beat) return;
+
+  mood = moods.includes(beat.mood)
+    ? beat.mood
+    : "neutral";
+
+  get("her").src = mood + ".png";
+
+  get("actionText").textContent =
+    beat.action ? "* " + beat.action + " *" : "";
+
+  get("spokenText").textContent =
+    beat.line || "";
+
+  get("text").scrollTop = 0;
+
+  get("continue").textContent =
+    dialogueIndex === dialogueBeats.length - 1
+      ? "Finish ✓"
+      : "Continue ›";
+
+  stats();
+}
+
+/* START A MULTI-SECTION RESPONSE */
+
+function showDialogue(beats) {
+  if (!Array.isArray(beats) || beats.length === 0) {
+    show("neutral", "I seem to have lost my train of thought...");
+    return;
+  }
+
+  dialogueBeats = beats;
+  dialogueIndex = 0;
+  dialogueActive = true;
+
+  displayBeat();
+
+  get("continue").hidden = false;
+}
+
+/* MOVE TO THE NEXT SECTION */
+
+function advanceDialogue() {
+  if (!dialogueActive) return;
+
+  if (dialogueIndex < dialogueBeats.length - 1) {
+    dialogueIndex++;
+    displayBeat();
+  } else {
+    dialogueActive = false;
+    get("continue").hidden = true;
+  }
+}
+
+get("continue").onclick = advanceDialogue;
+get("text").onclick = advanceDialogue;
+
+/* AI REQUEST */
+
 async function ask(body) {
   let error;
 
@@ -575,7 +521,8 @@ async function ask(body) {
   throw new Error(error);
 }
 
-/* Send user message and receive Mia's response */
+/* USER MESSAGE AND MIA'S RESPONSE */
+
 async function reply() {
   const msg = get("input").value.trim();
 
@@ -590,7 +537,7 @@ async function reply() {
 
   busy = true;
 
-  show("neutral", "...");
+  show("neutral", "Thinking...");
 
   const turns = [
     ...history,
@@ -609,7 +556,8 @@ async function reply() {
             "\nRemembered: " + memories.join("; ") +
             "\nTime now: " + new Date() +
             "\nPrevious visit: " +
-            (last ? new Date(last) : "none, first meeting")
+            (last ? new Date(last) : "none, first meeting") +
+            "\nCreate a natural multi-section response."
         }]
       },
 
@@ -626,34 +574,32 @@ async function reply() {
           type: "OBJECT",
 
           properties: {
-            mood: {
-              type: "STRING",
-              enum: moods
-            },
-
-            segments: {
+            beats: {
               type: "ARRAY",
 
               items: {
                 type: "OBJECT",
 
                 properties: {
-                  type: {
-                    type: "STRING",
-                    enum: ["action", "dialogue"]
-                  },
-
-                  text: {
-                    type: "STRING"
-                  },
-
                   mood: {
                     type: "STRING",
                     enum: moods
+                  },
+
+                  action: {
+                    type: "STRING"
+                  },
+
+                  line: {
+                    type: "STRING"
                   }
                 },
 
-                required: ["type", "text", "mood"]
+                required: [
+                  "mood",
+                  "action",
+                  "line"
+                ]
               }
             },
 
@@ -662,7 +608,10 @@ async function reply() {
             }
           },
 
-          required: ["mood", "segments", "remember"]
+          required: [
+            "beats",
+            "remember"
+          ]
         }
       }
     });
@@ -672,7 +621,7 @@ async function reply() {
     affinity = Math.min(100, affinity + 1);
     save("affinity", affinity);
 
-    setDialogue(out);
+    showDialogue(out.beats);
 
     history = [
       ...turns,
@@ -702,7 +651,8 @@ async function reply() {
   busy = false;
 }
 
-/* Utility functions for panels */
+/* GENERAL UI HELPERS */
+
 function add(parent, text, action) {
   const el = document.createElement(
     action ? "button" : "p"
@@ -728,7 +678,8 @@ function open(title) {
   return p;
 }
 
-/* Memory */
+/* MEMORY */
+
 get("memory").onclick = function memory() {
   const p = open("Memory");
 
@@ -743,7 +694,8 @@ get("memory").onclick = function memory() {
   });
 };
 
-/* Journal */
+/* JOURNAL */
+
 get("journal").onclick = function journal() {
   const p = open("Mia’s Journal");
 
@@ -758,20 +710,17 @@ get("journal").onclick = function journal() {
           parts: [{
             text:
               persona +
-              "\nWrite a journal entry under 100 words. " +
-              "Do not invent events. You remember: " +
-              memories.join("; ")
+              "\nWrite a journal entry under 100 words." +
+              "\nDo not invent events." +
+              "\nYou remember: " + memories.join("; ")
           }]
         }]
       });
 
-      save(
-        "journal",
-        [
-          ...load("journal", []),
-          new Date().toLocaleDateString() + "\n" + text
-        ]
-      );
+      save("journal", [
+        ...load("journal", []),
+        new Date().toLocaleDateString() + "\n" + text
+      ]);
 
       journal();
 
@@ -786,7 +735,8 @@ get("journal").onclick = function journal() {
     .forEach(t => add(p, t));
 };
 
-/* Settings */
+/* SETTINGS */
+
 get("settings").onclick = () => {
   const p = open("Settings");
 
@@ -812,21 +762,28 @@ get("settings").onclick = () => {
   });
 };
 
-/* Rock, paper, scissors */
+/* ROCK PAPER SCISSORS */
+
 get("games").onclick = () => {
   const p = open("Rock, paper, scissors");
 
-  const picks = ["Rock", "Paper", "Scissors"];
+  const picks = [
+    "Rock",
+    "Paper",
+    "Scissors"
+  ];
 
   picks.forEach((pick, i) => {
     add(p, pick, () => {
       const hers = Math.floor(Math.random() * 3);
+
       const result = (i - hers + 3) % 3;
 
       p.hidden = true;
 
       show(
         ["neutral", "angry", "happy"][result],
+
         `I picked ${picks[hers]}. ` +
         [
           "A tie? Stop copying me.",
@@ -838,7 +795,8 @@ get("games").onclick = () => {
   });
 };
 
-/* Suggested conversation choices */
+/* QUICK CONVERSATION CHOICES */
+
 [
   "How are you, Mia?",
   "What are you thinking about?",
@@ -851,19 +809,8 @@ get("games").onclick = () => {
   })
 );
 
-get("choicesBtn").onclick = e => {
-  e.stopPropagation();
+get("choicesBtn").onclick = () => {
   get("choices").hidden = !get("choices").hidden;
-};
-
-/* Clicking the dialogue advances to the next segment */
-get("text").onclick = advanceDialogue;
-
-get("text").onkeydown = e => {
-  if (e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
-    advanceDialogue();
-  }
 };
 
 get("send").onclick = reply;
@@ -872,35 +819,35 @@ get("input").onkeydown = e => {
   if (e.key === "Enter") reply();
 };
 
-/* Show bedroom */
+/* BEDROOM AND OPENING */
+
 function showDesk(m, line) {
   get("desk").hidden = false;
-  get("stage").hidden = true;
 
-  get("status").open = innerWidth > innerHeight;
+  get("status").open =
+    innerWidth > innerHeight;
 
   show(m, line);
 }
 
-/* Initial visit */
 const hour = new Date().getHours();
 
 if (
   location.search.includes("sleep") ||
-  Math.random() < (
-    hour >= 22 || hour < 8 ? 0.8 : 0.35
-  )
+  Math.random() <
+    (hour >= 22 || hour < 8 ? 0.8 : 0.35)
 ) {
   get("stage").hidden = false;
 
 } else {
   showDesk(
     "neutral",
-    last ? "...You're back?" : "...So you're finally here."
+    last
+      ? "...You're back?"
+      : "...So you're finally here."
   );
 }
 
-/* Wake Mia */
 get("wake").onclick = () => {
   showDesk(
     "surprised",
