@@ -5,59 +5,87 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>AI Companion</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #14061f; font-family: sans-serif; color: white; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14061f; font-family: sans-serif; color: white; }
+  [hidden] { display: none !important; }
+  #stage { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw, 177.7vh); aspect-ratio: 1672 / 941; }
+  #stage img { width: 100%; height: 100%; }
+  #wake { position: absolute; left: 3%; top: 45%; width: 32%; height: 42%; background: none; border: 0; }
+  #desk { position: fixed; inset: 0; }
   #room { width: 100%; height: 100%; object-fit: cover; }
-  @media (orientation: portrait) { #room { object-fit: contain; } }
-  button, input { font: inherit; border-radius: 10px; border: 1px solid #c77dff; padding: 10px; }
-  button { background: #5a189a; color: white; }
-  #talk { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); }
-  #box { position: fixed; left: 8px; right: 8px; bottom: 8px; background: rgba(36,0,70,0.93); border: 2px solid #c77dff; border-radius: 14px; padding: 12px; }
-  #box[hidden] { display: none; }
+  #her { position: fixed; bottom: 170px; left: 50%; transform: translateX(-50%); width: min(100vw, 60vh); }
+  #box { position: fixed; left: 0; right: 0; bottom: 0; height: 170px; box-sizing: border-box; background: #240046; border-top: 3px solid #c77dff; padding: 12px; }
   #name { font-weight: bold; color: #ff9ee5; }
-  #text { min-height: 48px; margin: 8px 0; }
+  #text { height: 68px; margin: 8px 0; overflow-y: auto; }
   #row { display: flex; gap: 6px; }
+  input, #send { font: inherit; border-radius: 10px; border: 1px solid #c77dff; padding: 10px; }
+  #send { background: #5a189a; color: white; }
   #input { flex: 1; min-width: 0; }
 </style>
 </head>
 <body>
-  <img id="room" src="file_00000000668081f589f1865a1121c619.png" alt="Her bedroom">
-  <button id="talk">Talk to her</button>
+  <div id="stage" hidden>
+    <img src="sleeping.png" alt="She is asleep at her desk">
+    <button id="wake" aria-label="Wake her"></button>
+  </div>
 
-  <div id="box" hidden>
-    <div id="name">???</div>
-    <div id="text"></div>
-    <div id="row">
-      <input id="input" placeholder="Say something...">
-      <button id="send">Send</button>
-      <button id="close">X</button>
+  <div id="desk" hidden>
+    <img id="room" src="file_00000000668081f589f1865a1121c619.png" alt="Her bedroom">
+    <img id="her" src="neutral.png" alt="Her">
+    <div id="box">
+      <div id="name">???</div>
+      <div id="text"></div>
+      <div id="row">
+        <input id="input" placeholder="Say something...">
+        <button id="send">Send</button>
+      </div>
     </div>
   </div>
 
 <script>
   const get = id => document.getElementById(id);
+  ["neutral","happy","surprised","sad","depressed","lonely","angry"]
+    .forEach(n => new Image().src = n + ".png");
 
-  function say(line) { get("text").textContent = line; }
+  function say(mood, line) {
+    get("her").src = mood + ".png";
+    get("text").textContent = line;
+  }
+
+  let last = 0;
+  try {
+    last = Number(localStorage.getItem("lastVisit"));
+    localStorage.setItem("lastVisit", Date.now());
+  } catch (e) {}
+
+  const hour = new Date().getHours();
+  const night = hour >= 22 || hour < 8;
+  const asleep = location.search.includes("sleep") || Math.random() < (night ? 0.8 : 0.35);
+
+  function showDesk(mood, line) {
+    get("stage").hidden = true;
+    get("desk").hidden = false;
+    say(mood, line);
+  }
+
+  if (asleep) get("stage").hidden = false;
+  else if (last && Date.now() - last > 86400000) showDesk("lonely", "Oh, it's you. It's been quiet. ...Tell me what you've been up to.");
+  else showDesk("neutral", "Oh. You're here. Not that I was waiting.");
+
+  get("wake").onclick = () => showDesk("surprised", "W-wah! How long have you been standing there?!");
 
   function reply() {
     const msg = get("input").value.toLowerCase().trim();
     if (!msg) return;
-    if (/\b(hi|hello|hey)\b/.test(msg)) say("Oh. Hi. ...I wasn't waiting for someone to talk to or anything.");
-    else if (msg.includes("cute")) say("*looks away* W-where did that come from?!");
-    else if (msg.includes("friend")) say("A friend? *narrows eyes* You'd better tell me all about them.");
-    else if (msg.includes("bye")) say("Already? Fine. ...Come back and tell me something interesting.");
-    else say("Hmm. I don't understand that yet. I'm still figuring out what I am.");
+    const has = words => new RegExp("\\b(" + words + ")\\b").test(msg);
+    if (has("hi|hello|hey")) say("neutral", "Hi. ...You took your time.");
+    else if (has("cute|pretty")) say("surprised", "W-where did that come from?!");
+    else if (has("love|sorry|thanks")) say("happy", "...Hmph. I guess that made me a little happy.");
+    else if (has("friend|friends|girl")) say("angry", "Who's that? Not that I care! ...Okay, tell me everything.");
+    else if (has("stupid|hate|dumb")) say("angry", "Excuse me?! Say that again, I dare you.");
+    else if (has("bye|goodnight")) say("sad", "Already? ...Fine. Sleep well.");
+    else say("neutral", "Hmm. I don't understand that yet. I'm still learning.");
     get("input").value = "";
   }
-
-  get("talk").onclick = () => {
-    get("box").hidden = false;
-    get("talk").hidden = true;
-    say("...Huh? Where am I? And who are you supposed to be?");
-  };
-  get("close").onclick = () => {
-    get("box").hidden = true;
-    get("talk").hidden = false;
-  };
   get("send").onclick = reply;
   get("input").onkeydown = e => { if (e.key === "Enter") reply(); };
 </script>
