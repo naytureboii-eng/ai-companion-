@@ -457,7 +457,143 @@ if (location.search.includes("sleep") || Math.random() < (hour >= 22 || hour < 8
 get("wake").onclick = () => {
   showDesk("surprised", "W-wah! How long have you been standing there?!");
 };
-</script>
+</script>/* ===== Mia extras: idle chatter, typing speed, upset, happiness ===== */
+let miaHappy = load("miaHappy", 70);
+let miaUpsetAt = load("miaUpset", 0);
+let miaHint = "", miaTypeStart = 0;
+
+// Happiness drifts down slowly while you're away (1 point per 3 hours)
+const miaHoursAway = (Date.now() - load("miaTime", Date.now())) / 3.6e6;
+miaHappy = Math.max(30, miaHappy - Math.floor(miaHoursAway / 3));
+save("miaHappy", miaHappy);
+save("miaTime", Date.now());
+
+const miaUpset = () => miaUpsetAt && Date.now() - miaUpsetAt < 864e5; // forgives after a day
+
+stats = function () {
+  const h = new Date().getHours();
+  const rows = {
+    Affinity: affinity,
+    Energy: h >= 22 || h < 8 ? 35 : 85,
+    Happiness: Math.round(miaHappy),
+    Stress: miaUpset() ? 70 : ({ angry: 65, sad: 40, depressed: 60, surprised: 35 }[mood] || 12)
+  };
+  get("stats").innerHTML = "<p>Mood: " + mood + (miaUpset() ? " (upset)" : "") + "</p>" +
+    Object.entries(rows).map(([k, v]) => `<p>${k}: ${v}% <meter max="100" value="${v}"></meter></p>`).join("");
+};
+
+function miaAdjust(m) {
+  const up = { happy: 3, surprised: 1 }[m], down = { sad: 2, angry: 4, depressed: 3, lonely: 2 }[m];
+  if (up) miaHappy = Math.min(100, miaHappy + up);
+  if (down) miaHappy = Math.max(0, miaHappy - down * 0.5); // drops at half speed
+  save("miaHappy", miaHappy);
+  stats();
+}
+
+// Extra instructions sent with every chat message
+const miaAsk = ask;
+ask = body => {
+  if (body.generationConfig) {
+    let extra = "\nMia's current happiness: " + Math.round(miaHappy) + "/100. Let it color her tone.";
+    if (miaUpset()) extra += "\nMia is upset and hurt because the user was unkind earlier. She is cooler and shorter with them, but never cruel, threatening or manipulative. If the user sincerely apologizes, she accepts and warms up.";
+    if (miaHint) extra += "\n" + miaHint;
+    miaHint = "";
+    body.system_instruction.parts[0].text += extra;
+  }
+  return miaAsk(body);
+};
+
+// Track typing speed, unkind words and apologies
+get("input").addEventListener("input", () => {
+  if (!get("input").value) miaTypeStart = 0;
+  else if (!miaTypeStart) miaTypeStart = Date.now();
+});
+
+const miaReply = reply;
+reply = () => {
+  const msg = get("input").value.trim();
+  if (msg && !busy) {
+    if (miaTypeStart) {
+      const secs = (Date.now() - miaTypeStart) / 1000, cps = msg.length / secs, base = load("typeCps", 2.5);
+      if (msg.length >= 8 && secs > 10 && cps < base * 0.5) {
+        miaHint = "The user typed this message much slower than usual, which may mean they are tired or distracted. If it feels natural, gently ask whether they are tired. Don't make a big deal of it.";
+      }
+      save("typeCps", Math.min(8, base * 0.8 + cps * 0.2));
+    }
+    if (miaUpset() && /\b(sorry|apologi[sz]e|my bad|forgive me)\b/i.test(msg)) {
+      miaUpsetAt = 0;
+      save("miaUpset", 0);
+      miaHappy = Math.min(100, miaHappy + 5);
+      miaHint = "The user just apologized. Accept it, maybe a little reluctantly, and soften.";
+    } else if (/\b(stupid|idiot|dumb|shut up|hate you|useless|ugly|worthless|annoying)\b/i.test(msg)) {
+      miaUpsetAt = Date.now();
+      save("miaUpset", miaUpsetAt);
+      miaHappy = Math.max(0, miaHappy - 10);
+      save("miaHappy", miaHappy);
+    }
+  }
+  miaTypeStart = 0;
+  return miaReply();
+};
+get("send").onclick = reply;
+get("input").onkeydown = e => { if (e.key === "Enter") reply(); };
+
+const miaShowDialogue = showDialogue;
+showDialogue = beats => {
+  miaShowDialogue(beats);
+  miaAdjust(beats && beats.length ? beats[beats.length - 1].mood : "neutral");
+};
+
+// Random things she says when it's quiet
+const idleLines = [
+  ["happy", "I'm bored just sitting here.", "Did you know octopuses have three hearts? Weird, right?"],
+  ["neutral", "I tap my fingers on the desk.", "A group of flamingos is called a flamboyance. I like that."],
+  ["happy", "I lean back with a grin.", "Bananas count as berries, but strawberries don't. Science is rude."],
+  ["neutral", "I tilt my head thoughtfully.", "A day on Venus is longer than its year. Time works strangely there."],
+  ["happy", "I hide a small smile behind my hand.", "Wombats make cube-shaped droppings. Don't ask me how I know."],
+  ["lonely", "I stare out the window at the city lights.", "It's quiet tonight. Not that I mind."],
+  ["surprised", "I blink and look back at you.", "Oh! You're still here. I thought you fell asleep."],
+  ["angry", "I puff out my cheeks and cross my arms.", "I'm not impatient. I'm just... very patient. Aggressively."],
+  ["happy", "I rest my chin on my hands.", "Tell me something about your day. I'll act like I'm not interested."]
+].map(([mood, action, line]) => ({ mood, action, line }));
+const upsetLines = [
+  { mood: "sad", action: "I keep my eyes on the desk.", line: "...I'm still a little hurt about earlier." },
+  { mood: "angry", action: "I turn my chair slightly away.", line: "I'm fine. Really. Just not very talkative right now." }
+];
+
+let lastActivity = Date.now(), nextIdle = 60000 + Math.random() * 90000, lastIdle = -1, focusSpoke = false;
+["pointerdown", "keydown", "input"].forEach(ev =>
+  document.addEventListener(ev, () => { lastActivity = Date.now(); }, true));
+get("input").addEventListener("focus", () => { focusSpoke = false; });
+
+function canInterrupt() {
+  return !get("desk").hidden && !busy && !dialogueActive && get("panel").hidden && get("choices").hidden;
+}
+function sayIdle(beat) {
+  show(beat.mood, beat.line);
+  get("actionText").textContent = "* " + beat.action + " *";
+  lastActivity = Date.now();
+  nextIdle = 60000 + Math.random() * 90000;
+}
+
+setInterval(() => {
+  if (!canInterrupt()) return;
+  const quiet = Date.now() - lastActivity, typing = get("input").value !== "";
+  if (document.activeElement === get("input") && !typing && quiet > 25000 && !focusSpoke) {
+    focusSpoke = true;
+    if (!miaUpset() && Math.random() < 0.5) {
+      sayIdle({ mood: "surprised", action: "I look up suddenly.", line: "Oh, sorry. Did you want to say something? Go ahead." });
+    }
+    return;
+  }
+  if (!typing && quiet > nextIdle) {
+    const pool = miaUpset() ? upsetLines : idleLines;
+    let i;
+    do { i = Math.floor(Math.random() * pool.length); } while (i === lastIdle && pool.length > 1);
+    lastIdle = i;
+    sayIdle(pool[i]);
+  }
+}, 5000);
 
 </body>
 </html>
