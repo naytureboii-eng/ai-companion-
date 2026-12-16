@@ -33,6 +33,7 @@
   meter { width: 60px; }
   #actions { position: fixed; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; }
   #actions button { text-align: left; }
+  #panel a { color: #ffb3f0; display: block; margin: 4px 0; }
   #panel { position: fixed; inset: 8% 5%; overflow-y: auto; padding: 16px; background: #240046; white-space: pre-wrap; z-index: 5; }
   @media (orientation: portrait) { #actions span { display: none; } }
   @media (orientation: landscape) {
@@ -47,7 +48,7 @@
 <body>
 
 <div id="stage" hidden>
-  <img src="sleeping.png" alt="Mia is asleep">
+  <img src="sleeping.png" alt="Mia is away from her desk">
   <button id="wake" aria-label="Wake her"></button>
 </div>
 
@@ -62,6 +63,8 @@
 
   <div id="actions">
     <button id="games">🎮 <span>Play Games</span></button>
+    <button id="lookup">🔎 <span>Look it up</span></button>
+    <button id="files">📁 <span>Her Files</span></button>
     <button id="journal">📓 <span>Journal</span></button>
     <button id="settings">⚙️ <span>Settings</span></button>
     <button id="memory">📖 <span>Memory</span></button>
@@ -152,7 +155,8 @@ You have your own opinions and are allowed to disagree.
 You know you are an AI.
 Never pretend to be human or invent memories or experiences.
 
-You cannot browse the internet.
+You cannot browse the internet while chatting.
+The user can press the Look it up button to let you search the web.
 The Games button currently has rock paper scissors.
 
 IMPORTANT DIALOGUE RULES:
@@ -210,6 +214,7 @@ function stats() {
   };
   get("stats").innerHTML =
     "<p>Mood: " + mood + (miaUpset() ? " (upset)" : "") + "</p>" +
+    "<p>Doing: " + ACT[activity].label + "</p>" +
     Object.entries(rows)
       .map(([k, v]) => `<p>${k}: ${v}% <meter max="100" value="${v}"></meter></p>`)
       .join("");
@@ -268,9 +273,9 @@ get("text").onclick = advanceDialogue;
 
 /* ---------- Talking to the AI ---------- */
 
-async function ask(body) {
+async function askRaw(body, models) {
   let error;
-  for (const model of ["gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
+  for (const model of models) {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
@@ -280,13 +285,16 @@ async function ask(body) {
       }
     );
     const data = await res.json();
-    if (res.ok) {
-      return data.candidates[0].content.parts.map(p => p.text || "").join("");
-    }
+    if (res.ok) return data.candidates[0];
     error = res.status + ": " + data.error.message;
     if (res.status !== 503 && res.status !== 429) break;
   }
   throw new Error(error);
+}
+
+async function ask(body) {
+  const c = await askRaw(body, ["gemini-3.5-flash-lite", "gemini-3.8-flash"]);
+  return c.content.parts.map(p => p.text || "").join("");
 }
 
 function checkMessage(msg) {
@@ -329,7 +337,8 @@ async function reply() {
 
   const turns = [...history, { role: "user", parts: [{ text: msg }] }];
 
-  let extra = "\nMia's current happiness: " + Math.round(miaHappy) + "/100. Let it color her tone.";
+  let extra = "\nRight now Mia was " + ACT[activity].label + " before the user arrived. She may mention it naturally.";
+  extra += "\nMia's current happiness: " + Math.round(miaHappy) + "/100. Let it color her tone.";
   if (miaUpset()) {
     extra += "\nMia is upset and hurt because the user was unkind earlier. She is cooler and shorter with them, but never cruel, threatening or manipulative. If the user sincerely apologizes, she accepts and warms up.";
   }
@@ -513,87 +522,48 @@ get("input").addEventListener("input", () => {
   else if (!miaTypeStart) miaTypeStart = Date.now();
 });
 
-/* ---------- Things she says when it is quiet ---------- */
+/* ---------- Daily routine ---------- */
 
-const idleLines = [
-  { mood: "happy", action: "I'm bored just sitting here.", line: "Did you know octopuses have three hearts? Weird, right?" },
-  { mood: "neutral", action: "I tap my fingers on the desk.", line: "A group of flamingos is called a flamboyance. I like that." },
-  { mood: "happy", action: "I lean back with a grin.", line: "Bananas count as berries, but strawberries don't. Science is rude." },
-  { mood: "neutral", action: "I tilt my head thoughtfully.", line: "A day on Venus is longer than its year. Time works strangely there." },
-  { mood: "happy", action: "I hide a small smile behind my hand.", line: "Wombats make cube-shaped droppings. Don't ask me how I know." },
-  { mood: "lonely", action: "I stare out the window at the city lights.", line: "It's quiet tonight. Not that I mind." },
-  { mood: "surprised", action: "I blink and look back at you.", line: "Oh! You're still here. I thought you fell asleep." },
-  { mood: "angry", action: "I puff out my cheeks and cross my arms.", line: "I'm not impatient. I'm just... very patient. Aggressively." },
-  { mood: "happy", action: "I rest my chin on my hands.", line: "Tell me something about your day. I'll act like I'm not interested." }
-];
-const upsetLines = [
-  { mood: "sad", action: "I keep my eyes on the desk.", line: "...I'm still a little hurt about earlier." },
-  { mood: "angry", action: "I turn my chair slightly away.", line: "I'm fine. Really. Just not very talkative right now." }
-];
-
-let lastActivity = Date.now();
-let nextIdle = 60000 + Math.random() * 90000;
-let lastIdle = -1;
-let focusSpoke = false;
-
-["pointerdown", "keydown", "input"].forEach(ev =>
-  document.addEventListener(ev, () => { lastActivity = Date.now(); }, true));
-get("input").addEventListener("focus", () => { focusSpoke = false; });
-
-function canInterrupt() {
-  return !get("desk").hidden && !busy && !dialogueActive &&
-    get("panel").hidden && get("choices").hidden;
-}
-
-function sayIdle(beat) {
-  show(beat.mood, beat.line);
-  get("actionText").textContent = "* " + beat.action + " *";
-  lastActivity = Date.now();
-  nextIdle = 60000 + Math.random() * 90000;
-}
-
-setInterval(() => {
-  if (!canInterrupt()) return;
-  const quiet = Date.now() - lastActivity;
-  const typing = get("input").value !== "";
-
-  if (document.activeElement === get("input") && !typing && quiet > 25000 && !focusSpoke) {
-    focusSpoke = true;
-    if (!miaUpset() && Math.random() < 0.5) {
-      sayIdle({ mood: "surprised", action: "I look up suddenly.", line: "Oh, sorry. Did you want to say something? Go ahead." });
-    }
-    return;
-  }
-
-  if (!typing && quiet > nextIdle) {
-    const pool = miaUpset() ? upsetLines : idleLines;
-    let i;
-    do { i = Math.floor(Math.random() * pool.length); } while (i === lastIdle && pool.length > 1);
-    lastIdle = i;
-    sayIdle(pool[i]);
-  }
-}, 5000);
-
-/* ---------- Opening the app ---------- */
-
-function showDesk(m, line) {
-  get("desk").hidden = false;
-  get("status").open = innerWidth > innerHeight;
-  show(m, line);
-}
-
-const nowHour = new Date().getHours();
-
-if (location.search.includes("sleep") || Math.random() < (nowHour >= 22 || nowHour < 8 ? 0.8 : 0.35)) {
-  get("stage").hidden = false;
-} else {
-  showDesk("neutral", last ? "...You're back?" : "...So you're finally here.");
-}
-
-get("wake").onclick = () => {
-  showDesk("surprised", "W-wah! How long have you been standing there?!");
+// art: the picture shown when she is away from the desk. More can be added later.
+const ACT = {
+  sleeping: { label: "sleeping", art: "sleeping.png" },
+  reading: { label: "reading a book", mood: "neutral", action: "I look up from my book.", line: "...Oh. You're here. I was in the middle of a chapter." },
+  studying: { label: "studying", mood: "neutral", action: "I put my pen down.", line: "Give me a second. I was just figuring something out." },
+  gaming: { label: "playing a game", mood: "happy", action: "I pause my game and spin the chair around.", line: "You're lucky I was about to lose anyway." },
+  videos: { label: "watching videos", mood: "happy", action: "I close a video in a hurry.", line: "Nothing! I wasn't watching anything embarrassing." },
+  writing: { label: "writing in her journal", mood: "surprised", action: "I slam my journal shut.", line: "Y-you didn't read that, did you?!" },
+  coffee: { label: "having a warm drink", mood: "neutral", action: "I hold my mug with both hands.", line: "Morning. Don't talk to me until I finish this." },
+  tidying: { label: "tidying her desk", mood: "neutral", action: "I push a stack of books aside.", line: "I'm organizing. It's not a mess. It's a system." },
+  snack: { label: "taking a snack break", mood: "happy", action: "I hide a snack behind my back.", line: "This is mine. Find your own." }
 };
-</script>
+const ROUTINE = [
+  [0, 7, { sleeping: 90, reading: 10 }],
+  [7, 9, { sleeping: 40, coffee: 60 }],
+  [9, 12, { reading: 40, studying: 30, tidying: 30 }],
+  [12, 14, { snack: 40, videos: 30, reading: 30 }],
+  [14, 18, { studying: 35, gaming: 30, writing: 35 }],
+  [18, 22, { gaming: 40, videos: 30, reading: 30 }],
+  [22, 24, { videos: 30, sleeping: 40, writing: 30 }]
+];
 
-</body>
-</html>
+function pickActivity() {
+  const forced = new URLSearchParams(location.search).get("act");
+  if (forced && ACT[forced]) return forced;
+  if (location.search.includes("sleep")) return "sleeping";
+  const h = new Date().getHours();
+  const weights = ROUTINE.find(r => h >= r[0] && h < r[1])[2];
+  let roll = Math.random() * Object.values(weights).reduce((a, b) => a + b, 0);
+  for (const [name, w] of Object.entries(weights)) {
+    roll -= w;
+    if (roll < 0) return name;
+  }
+  return "reading";
+}
+const activity = pickActivity();
+
+/* ---------- Look it up, her files and wishes ---------- */
+
+function addLink(parent, text, href) {
+  if (!/^https?:\/\//.test(href)) return;
+  const a = document.createElement("a");
+  a.te
