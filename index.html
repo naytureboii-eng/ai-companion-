@@ -63,6 +63,7 @@
 
   <div id="actions">
     <button id="games">🎮 <span>Play Games</span></button>
+    <button id="gifts">🎁 <span>Gifts</span></button>
     <button id="lookup">🔎 <span>Look it up</span></button>
     <button id="files">📁 <span>Her Files</span></button>
     <button id="journal">📓 <span>Journal</span></button>
@@ -106,6 +107,16 @@ let memories = load("memories", []);
 let affinity = load("affinity", 0);
 let mood = "neutral";
 let busy = false;
+let coins = load("coins", 10);
+let owned = load("gifts", []);
+
+// Daily bonus: +5 coins the first time you visit each day
+const today = new Date().toDateString();
+if (load("coinDay", "") !== today) {
+  coins += 5;
+  save("coins", coins);
+  save("coinDay", today);
+}
 
 let dialogueBeats = [];
 let dialogueIndex = 0;
@@ -157,7 +168,7 @@ Never pretend to be human or invent memories or experiences.
 
 You cannot browse the internet while chatting.
 The user can press the Look it up button to let you search the web.
-The Games button currently has rock paper scissors.
+The Games button has rock paper scissors, tic-tac-toe, a number guessing game and trivia. The user earns coins from games and can buy you gifts in the Gifts shop.
 
 IMPORTANT DIALOGUE RULES:
 
@@ -215,6 +226,7 @@ function stats() {
   get("stats").innerHTML =
     "<p>Mood: " + mood + (miaUpset() ? " (upset)" : "") + "</p>" +
     "<p>Doing: " + ACT[activity].label + "</p>" +
+    "<p>Coins: " + coins + (owned.length ? " · Shelf: " + owned.map(id => GIFTS.find(g => g.id === id).emoji).join("") : "") + "</p>" +
     Object.entries(rows)
       .map(([k, v]) => `<p>${k}: ${v}% <meter max="100" value="${v}"></meter></p>`)
       .join("");
@@ -484,21 +496,173 @@ get("settings").onclick = () => {
   });
 };
 
-get("games").onclick = () => {
+/* ---------- Games, coins and gifts ---------- */
+
+function finishGame(mood, line, reward) {
+  coins += reward;
+  save("coins", coins);
+  get("panel").hidden = true;
+  show(mood, line + (reward ? "  (+" + reward + " coins)" : ""));
+  miaAdjust(mood === "angry" ? "surprised" : mood); // losing to you is playful, not sad
+}
+
+const shuffle = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+function rps() {
   const p = open("Rock, paper, scissors");
   const picks = ["Rock", "Paper", "Scissors"];
-  picks.forEach((pick, i) => {
-    add(p, pick, () => {
-      const hers = Math.floor(Math.random() * 3);
-      const result = (i - hers + 3) % 3;
-      p.hidden = true;
-      show(
-        ["neutral", "angry", "happy"][result],
-        `I picked ${picks[hers]}. ` +
-        ["A tie? Stop copying me.", "You won?! Rematch. Now.", "I win! *smug grin*"][result]
-      );
+  picks.forEach((pick, i) => add(p, pick, () => {
+    const hers = Math.floor(Math.random() * 3);
+    const result = (i - hers + 3) % 3; // 0 tie, 1 you win, 2 Mia wins
+    const said = "I picked " + picks[hers] + ". ";
+    if (result === 0) finishGame("neutral", said + "A tie? Stop copying me.", 1);
+    else if (result === 1) finishGame("angry", said + "You won?! Rematch. Now.", 3);
+    else finishGame("happy", said + "I win! *smug grin*", 0);
+  }));
+}
+
+function ticTacToe() {
+  const p = open("Tic-tac-toe");
+  const info = add(p, "You are X. Tap a square.");
+  const grid = document.createElement("div");
+  grid.style.cssText = "display:grid;grid-template-columns:repeat(3,70px);gap:6px;margin:10px 0";
+  p.append(grid);
+  const board = Array(9).fill("");
+  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const winner = () => {
+    for (const [a, b, c] of lines) if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
+    return board.every(x => x) ? "draw" : null;
+  };
+  const cells = [];
+  const draw = () => cells.forEach((c, i) => { c.textContent = board[i]; });
+  const finish = r => setTimeout(() => {
+    if (r === "X") finishGame("angry", "You beat me?! Tch. One more game, now.", 4);
+    else if (r === "O") finishGame("happy", "Ha! I win. Better luck next time.", 0);
+    else finishGame("neutral", "A draw. How annoying.", 2);
+  }, 900);
+  const free = () => board.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+  const find = who => {
+    for (const [a, b, c] of lines) {
+      const row = [a, b, c], mine = row.filter(i => board[i] === who).length, empty = row.filter(i => !board[i]);
+      if (mine === 2 && empty.length === 1) return empty[0];
+    }
+    return -1;
+  };
+  const miaMove = () => {
+    let m = find("O");
+    if (m < 0) m = find("X");
+    if (m < 0 && !board[4]) m = 4;
+    if (m < 0) m = [0, 2, 6, 8].find(i => !board[i]) ?? -1;
+    if (m < 0 || Math.random() < 0.2) m = shuffle(free())[0]; // she sometimes slips
+    board[m] = "O";
+  };
+  for (let i = 0; i < 9; i++) {
+    const c = add(grid, "", () => {
+      if (board[i] || winner()) return;
+      board[i] = "X";
+      let r = winner();
+      if (!r) { miaMove(); r = winner(); }
+      draw();
+      if (r) { info.textContent = "Game over!"; finish(r); }
     });
-  });
+    c.style.cssText = "height:70px;font-size:28px";
+    cells.push(c);
+  }
+}
+
+function numberGuess() {
+  const p = open("Number guess");
+  const secret = 1 + Math.floor(Math.random() * 20);
+  let tries = 0;
+  const info = add(p, "I'm thinking of a number from 1 to 20. You have 5 tries.");
+  const grid = document.createElement("div");
+  grid.style.cssText = "display:grid;grid-template-columns:repeat(5,50px);gap:6px;margin:10px 0";
+  p.append(grid);
+  for (let n = 1; n <= 20; n++) {
+    const b = add(grid, String(n), () => {
+      tries++;
+      b.disabled = true;
+      if (n === secret) setTimeout(() => finishGame("angry", "You guessed it in " + tries + "! Lucky.", Math.max(1, 6 - tries)), 500);
+      else if (tries >= 5) setTimeout(() => finishGame("happy", "It was " + secret + "! Not so smart now.", 0), 500);
+      else info.textContent = (n < secret ? "Higher" : "Lower") + "! Tries left: " + (5 - tries);
+    });
+  }
+}
+
+const QUIZ = [
+  ["What is the largest planet in our solar system?", "Jupiter", ["Saturn", "Mars", "Earth"]],
+  ["How many hearts does an octopus have?", "3", ["1", "2", "8"]],
+  ["What is the capital of Japan?", "Tokyo", ["Kyoto", "Osaka", "Seoul"]],
+  ["Which gas do plants absorb from the air?", "Carbon dioxide", ["Oxygen", "Helium", "Nitrogen"]],
+  ["How many continents are there?", "7", ["5", "6", "8"]],
+  ["What is the hardest natural substance?", "Diamond", ["Gold", "Iron", "Quartz"]],
+  ["Which planet is called the Red Planet?", "Mars", ["Venus", "Mercury", "Neptune"]],
+  ["How many sides does a hexagon have?", "6", ["5", "7", "8"]],
+  ["Which ocean is the largest?", "Pacific", ["Atlantic", "Indian", "Arctic"]],
+  ["What do bees make?", "Honey", ["Silk", "Milk", "Sugar"]]
+];
+
+function trivia() {
+  const p = open("Trivia");
+  const box = document.createElement("div");
+  p.append(box);
+  const questions = shuffle(QUIZ).slice(0, 5);
+  let n = 0, score = 0;
+  const render = () => {
+    if (n >= questions.length) {
+      const text = score >= 4 ? "Not bad. You got " + score + " out of 5." : "You got " + score + " out of 5. Study more.";
+      return finishGame(score >= 4 ? "happy" : "neutral", text, score);
+    }
+    const [q, right, wrong] = questions[n];
+    box.textContent = "";
+    add(box, "Question " + (n + 1) + "/5: " + q);
+    shuffle([right, ...wrong]).forEach(o => add(box, o, () => { if (o === right) score++; n++; render(); }));
+  };
+  render();
+}
+
+get("games").onclick = function gamesMenu() {
+  const p = open("Games");
+  add(p, "Coins: " + coins);
+  add(p, "Rock, paper, scissors", rps);
+  add(p, "Tic-tac-toe", ticTacToe);
+  add(p, "Number guess", numberGuess);
+  add(p, "Trivia", trivia);
+};
+
+const GIFTS = [
+  { id: "choc", emoji: "🍫", name: "Chocolate", price: 4, mood: "surprised", action: "I stare at the box, then quickly hide it.", line: "F-for me? ...Fine, I'll eat it. Only because it'd be wasteful otherwise." },
+  { id: "flower", emoji: "🌹", name: "Rose", price: 5, mood: "surprised", action: "My cheeks turn pink as I take the flower.", line: "Why are you giving me flowers?! ...They're pretty, though." },
+  { id: "book", emoji: "📖", name: "Book", price: 8, mood: "happy", action: "I flip through the pages eagerly.", line: "You actually remembered I like to read. Maybe you're not hopeless." },
+  { id: "candle", emoji: "🕯️", name: "Candle", price: 10, mood: "happy", action: "I hold it close and smile.", line: "It smells nice. This room needed it." },
+  { id: "plush", emoji: "🧸", name: "Plushie", price: 12, mood: "happy", action: "I hug the plushie tightly.", line: "I'm keeping this on my bed. Don't tell anyone." },
+  { id: "plant", emoji: "🪴", name: "Plant", price: 15, mood: "happy", action: "I place it carefully beside my desk.", line: "I promise to take care of it. Better than you take care of yourself." },
+  { id: "headphones", emoji: "🎧", name: "Headphones", price: 25, mood: "surprised", action: "My eyes go wide.", line: "These are way too nice! ...Thank you. I mean it." }
+];
+
+get("gifts").onclick = function giftsPanel() {
+  const p = open("Gifts");
+  add(p, "Coins: " + coins + "  (+5 each day you visit)");
+  GIFTS.forEach(g => add(p, g.emoji + " " + g.name + " (" + g.price + " coins)", () => {
+    if (coins < g.price) {
+      giftsPanel();
+      add(get("panel"), "Not enough coins yet. Play some games!");
+      return;
+    }
+    coins -= g.price;
+    owned = [...owned, g.id];
+    save("coins", coins);
+    save("gifts", owned);
+    memories = [...memories, "The user gave Mia a " + g.name.toLowerCase()].slice(-200);
+    save("memories", memories);
+    affinity = Math.min(100, affinity + 2);
+    save("affinity", affinity);
+    get("panel").hidden = true;
+    show(g.mood, g.line);
+    get("actionText").textContent = "* " + g.action + " *";
+    miaAdjust("happy");
+  }));
+  add(p, "Her shelf: " + (owned.map(id => GIFTS.find(g => g.id === id).emoji).join(" ") || "empty so far"));
 };
 
 ["How are you, Mia?", "What are you thinking about?", "Want to hear about my day?"].forEach(c =>
