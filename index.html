@@ -566,4 +566,180 @@ const activity = pickActivity();
 function addLink(parent, text, href) {
   if (!/^https?:\/\//.test(href)) return;
   const a = document.createElement("a");
-  a.te
+  a.textContent = text;
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  parent.append(a);
+}
+
+const files = () => load("miaFiles", []);
+const wishes = () => load("miaWishes", []);
+
+const plainTask = task => ask({
+  contents: [{ role: "user", parts: [{ text:
+    persona + "\nIGNORE the dialogue-section rules for this task and write plain text only.\nYou remember: " + memories.join("; ") + "\n" + task }] }]
+});
+
+get("lookup").onclick = async () => {
+  const topic = prompt("What should Mia look up?");
+  if (!topic) return;
+  const p = open("Looking it up...");
+  try {
+    const c = await askRaw({
+      contents: [{ role: "user", parts: [{ text:
+        "You are Mia, a playful tsundere AI companion. Search the web and tell the user what you found about: " + topic +
+        ". Reply in Mia's voice as plain text, under 120 words, and say what you are unsure about." }] }],
+      tools: [{ google_search: {} }]
+    }, ["gemini-3.8-flash", "gemini-3.5-flash-lite"]);
+    const text = c.content.parts.map(x => x.text || "").join("");
+    p.textContent = "";
+    add(p, "✕ Close", () => p.hidden = true);
+    add(p, "Mia looked up: " + topic);
+    add(p, text);
+    const chunks = (c.groundingMetadata && c.groundingMetadata.groundingChunks) || [];
+    chunks.forEach(ch => ch.web && addLink(p, ch.web.title || ch.web.uri, ch.web.uri));
+    add(p, "Save as a note", () => {
+      save("miaFiles", [...files(), { name: "Lookup: " + topic, text, date: new Date().toLocaleDateString() }]);
+      p.hidden = true;
+    });
+  } catch (e) {
+    p.textContent = "";
+    add(p, "✕ Close", () => p.hidden = true);
+    add(p, "Mia couldn't look that up: " + e.message);
+  }
+};
+
+get("files").onclick = function filesPanel() {
+  const p = open("Mia’s Files");
+  const run = (b, task) => async () => {
+    b.textContent = "Working...";
+    b.disabled = true;
+    try { await task(); filesPanel(); } catch (e) { b.textContent = e.message; }
+  };
+
+  const write = add(p, "✍️ Mia writes a note", () => run(write, async () => {
+    const topic = prompt("Topic? (leave blank to let Mia choose)") || "anything you want, based on what you remember";
+    const text = await plainTask("Write a short note (under 100 words) for your own files about: " + topic + ". First line: a short title. Do not invent events.");
+    const lines = text.trim().split("\n");
+    save("miaFiles", [...files(), { name: lines[0].replace(/^#+\s*/, ""), text: lines.slice(1).join("\n").trim(), date: new Date().toLocaleDateString() }]);
+  })());
+
+  const wish = add(p, "💭 Ask Mia for a wish", () => run(wish, async () => {
+    const text = await plainTask("Suggest ONE small change you would like for your room or this app (a decoration, a new activity, an outfit or a feature). One sentence only.");
+    save("miaWishes", [...wishes(), { text: text.trim(), status: "pending" }]);
+  })());
+
+  add(p, "— Wishes —");
+  wishes().forEach((w, i) => {
+    add(p, "(" + w.status + ") " + w.text);
+    if (w.status === "pending") {
+      add(p, "Approve", () => { const all = wishes(); all[i].status = "approved"; save("miaWishes", all); filesPanel(); });
+      add(p, "Dismiss", () => { const all = wishes(); all[i].status = "dismissed"; save("miaWishes", all); filesPanel(); });
+    }
+  });
+  add(p, "Copy approved wishes", () => {
+    const list = wishes().filter(w => w.status === "approved").map(w => "- " + w.text).join("\n");
+    if (navigator.clipboard) navigator.clipboard.writeText(list || "No approved wishes yet.");
+  });
+
+  add(p, "— Notes —");
+  files().slice().reverse().forEach(f => {
+    const i = files().indexOf(f);
+    add(p, f.name + " (" + f.date + ")\n" + f.text);
+    const rev = add(p, "Mia revises this", () => run(rev, async () => {
+      const text = await plainTask("Revise this note in your own way and make it better, under 100 words, plain text only:\n" + f.text);
+      const all = files();
+      all[i].text = text.trim();
+      save("miaFiles", all);
+    })());
+    add(p, "Delete", () => { const all = files(); all.splice(i, 1); save("miaFiles", all); filesPanel(); });
+  });
+};
+
+/* ---------- Things she says when it is quiet ---------- */
+
+const idleLines = [
+  { mood: "happy", action: "I'm bored just sitting here.", line: "Did you know octopuses have three hearts? Weird, right?" },
+  { mood: "neutral", action: "I tap my fingers on the desk.", line: "A group of flamingos is called a flamboyance. I like that." },
+  { mood: "happy", action: "I lean back with a grin.", line: "Bananas count as berries, but strawberries don't. Science is rude." },
+  { mood: "neutral", action: "I tilt my head thoughtfully.", line: "A day on Venus is longer than its year. Time works strangely there." },
+  { mood: "happy", action: "I hide a small smile behind my hand.", line: "Wombats make cube-shaped droppings. Don't ask me how I know." },
+  { mood: "lonely", action: "I stare out the window at the city lights.", line: "It's quiet tonight. Not that I mind." },
+  { mood: "surprised", action: "I blink and look back at you.", line: "Oh! You're still here. I thought you fell asleep." },
+  { mood: "angry", action: "I puff out my cheeks and cross my arms.", line: "I'm not impatient. I'm just... very patient. Aggressively." },
+  { mood: "happy", action: "I rest my chin on my hands.", line: "Tell me something about your day. I'll act like I'm not interested." }
+];
+const upsetLines = [
+  { mood: "sad", action: "I keep my eyes on the desk.", line: "...I'm still a little hurt about earlier." },
+  { mood: "angry", action: "I turn my chair slightly away.", line: "I'm fine. Really. Just not very talkative right now." }
+];
+
+let lastActivity = Date.now();
+let nextIdle = 60000 + Math.random() * 90000;
+let lastIdle = -1;
+let focusSpoke = false;
+
+["pointerdown", "keydown", "input"].forEach(ev =>
+  document.addEventListener(ev, () => { lastActivity = Date.now(); }, true));
+get("input").addEventListener("focus", () => { focusSpoke = false; });
+
+function canInterrupt() {
+  return !get("desk").hidden && !busy && !dialogueActive &&
+    get("panel").hidden && get("choices").hidden;
+}
+
+function sayIdle(beat) {
+  show(beat.mood, beat.line);
+  get("actionText").textContent = "* " + beat.action + " *";
+  lastActivity = Date.now();
+  nextIdle = 60000 + Math.random() * 90000;
+}
+
+setInterval(() => {
+  if (!canInterrupt()) return;
+  const quiet = Date.now() - lastActivity;
+  const typing = get("input").value !== "";
+
+  if (document.activeElement === get("input") && !typing && quiet > 25000 && !focusSpoke) {
+    focusSpoke = true;
+    if (!miaUpset() && Math.random() < 0.5) {
+      sayIdle({ mood: "surprised", action: "I look up suddenly.", line: "Oh, sorry. Did you want to say something? Go ahead." });
+    }
+    return;
+  }
+
+  if (!typing && quiet > nextIdle) {
+    const pool = miaUpset() ? upsetLines : idleLines;
+    let i;
+    do { i = Math.floor(Math.random() * pool.length); } while (i === lastIdle && pool.length > 1);
+    lastIdle = i;
+    sayIdle(pool[i]);
+  }
+}, 5000);
+
+/* ---------- Opening the app ---------- */
+
+function showDesk(m, line) {
+  get("desk").hidden = false;
+  get("status").open = innerWidth > innerHeight;
+  show(m, line);
+}
+
+if (ACT[activity].art) {
+  get("stage").querySelector("img").src = ACT[activity].art;
+  get("stage").hidden = false;
+} else if (last) {
+  showDesk(ACT[activity].mood, ACT[activity].line);
+  get("actionText").textContent = "* " + ACT[activity].action + " *";
+} else {
+  showDesk("neutral", "...So you're finally here.");
+}
+
+get("wake").onclick = () => {
+  showDesk("surprised", "W-wah! How long have you been standing there?!");
+};
+</script>
+
+</body>
+</html>
